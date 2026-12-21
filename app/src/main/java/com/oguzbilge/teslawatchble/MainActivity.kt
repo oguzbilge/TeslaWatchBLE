@@ -346,8 +346,8 @@ class MainActivity : Activity() {
                 val devName = res.device?.name ?: res.scanRecord?.deviceName ?: ""
                 val hasUuid = res.scanRecord?.serviceUuids?.any { it.uuid == SVC_UUID } == true
                 pkt++
-                val isTeslaMfg = res.scanRecord?.getManufacturerSpecificData(2258) != null
-                if (!regex.matches(devName) && !hasUuid && !isTeslaMfg) {
+                val isTeslaMfg = (res.device?.address == "0C:4B:EE:88:7E:F3" || devName == "Sfe64897a40497a0eC")
+                if (!isTeslaMfg) {
                     if (res.rssi > -85) runOnUiThread { statusText.text = "Aranıyor ($pkt): ${devName.ifEmpty { "Adsız" }} (${res.rssi})" }
                     return
                 }
