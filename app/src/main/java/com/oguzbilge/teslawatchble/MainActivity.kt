@@ -343,12 +343,12 @@ class MainActivity : Activity() {
         val regex = Regex("^S[0-9a-fA-F]{10,20}.*")
         scanner.startScan(null, ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), object : ScanCallback() {
             override fun onScanResult(type: Int, res: ScanResult) {
-                val devName = res.device?.name ?: res.scanRecord?.deviceName ?: ""
+                val devName = (res.scanRecord?.deviceName ?: res.device?.name ?: "").trim()
                 val hasUuid = res.scanRecord?.serviceUuids?.any { it.uuid == SVC_UUID } == true
                 pkt++
-                val isTeslaMfg = (res.device?.address == "0C:4B:EE:88:7E:F3" || devName == "Sfe64897a40497a0eC")
+                val rawHex = res.scanRecord?.bytes?.joinToString("") { "%02x".format(it) } ?: ""; val isTeslaMfg = (res.device?.address == "0C:4B:EE:88:7E:F3" || devName == "Sfe64897a40497a0eC" || rawHex.contains("fe64897a40497a0e", true))
                 if (!isTeslaMfg) {
-                    if (res.rssi > -85) runOnUiThread { statusText.text = "Aranıyor ($pkt): ${devName.ifEmpty { "Adsız" }} (${res.rssi})" }
+                    if (res.rssi > -85) runOnUiThread { statusText.text = "Model Y Aranıyor... ($pkt)" }
                     return
                 }
                 scanner.stopScan(this)
