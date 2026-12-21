@@ -339,12 +339,18 @@ class MainActivity : Activity() {
         vehiclePubKey = null
         statusText.text = "Model Y Aranıyor..."
         val scanner = (getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter.bluetoothLeScanner
-        val regex = Regex("^S[0-9a-fA-F]{16}C$")
+        var pkt = 0
+        val regex = Regex("^S[0-9a-fA-F]{16}[A-Z]$")
         scanner.startScan(null, ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), object : ScanCallback() {
             override fun onScanResult(type: Int, res: ScanResult) {
                 val devName = res.device?.name ?: res.scanRecord?.deviceName ?: ""
                 val hasUuid = res.scanRecord?.serviceUuids?.any { it.uuid == SVC_UUID } == true
-                if (!regex.matches(devName) && !hasUuid) return
+                pkt++
+                val isTeslaMfg = res.scanRecord?.getManufacturerSpecificData(741) != null
+                if (!regex.matches(devName) && !hasUuid && !isTeslaMfg) {
+                    if (pkt % 5 == 1) runOnUiThread { statusText.text = "Aranıyor ($pkt): ${devName.ifEmpty { "Adsız" }}" }
+                    return
+                }
                 scanner.stopScan(this)
                 runOnUiThread { statusText.text = "Bağlanıyor..." }
                 gatt = res.device.connectGatt(this@MainActivity, false, gattCb, BluetoothDevice.TRANSPORT_LE)
