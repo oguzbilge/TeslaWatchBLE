@@ -348,7 +348,7 @@ class MainActivity : Activity() {
                 pkt++
                 val isTeslaMfg = res.scanRecord?.getManufacturerSpecificData(741) != null
                 if (!regex.matches(devName) && !hasUuid && !isTeslaMfg) {
-                    if (true) runOnUiThread { statusText.text = "Aranıyor ($pkt): ${devName.ifEmpty { "Adsız" }}" }
+                    if (res.rssi > -62) runOnUiThread { statusText.text = "Aranıyor ($pkt): ${devName.ifEmpty { "Adsız" }}" }
                     return
                 }
                 scanner.stopScan(this)
