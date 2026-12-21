@@ -1,9 +1,9 @@
 syntax = "proto3";
+option java_package = "com.tesla.proto";
 
 package UniversalMessage;
 
 option go_package = "github.com/teslamotors/vehicle-command/pkg/protocol/protobuf/universalmessage";
-option java_package = "com.tesla.generated.universalmessage";
 
 import "signatures.proto";
 

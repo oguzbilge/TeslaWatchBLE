@@ -1,7 +1,7 @@
 syntax = "proto3";
+option java_package = "com.tesla.proto";
 
 package Keys;
-option java_package = "com.tesla.generated.keys";
 option go_package = "github.com/teslamotors/vehicle-command/pkg/protocol/protobuf/keys";
 
 enum Role
