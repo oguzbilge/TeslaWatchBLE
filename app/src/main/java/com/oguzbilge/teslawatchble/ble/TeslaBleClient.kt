@@ -11,10 +11,10 @@ import android.os.ParcelUuid
 import android.util.Log
 import com.google.protobuf.ByteString
 import com.oguzbilge.teslawatchble.crypto.KeyManager
-import com.tesla.generated.keys.Keys
-import com.tesla.generated.signatures.Signatures
-import com.tesla.generated.universalmessage.UniversalMessage
-import com.tesla.generated.vcsec.Vcsec
+import keys.Keys
+import signatures.Signatures
+import universal_message.UniversalMessage
+import vcsec.Vcsec
 import java.io.ByteArrayOutputStream
 import java.security.SecureRandom
 import java.util.UUID
