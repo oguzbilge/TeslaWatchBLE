@@ -1,6 +1,7 @@
 package com.oguzbilge.teslawatchble
 
 import android.Manifest
+import android.view.View
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.bluetooth.*
