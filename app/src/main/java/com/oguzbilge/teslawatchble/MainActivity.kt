@@ -334,17 +334,45 @@ class MainActivity : Activity() {
     private fun getPubBytes(): ByteArray = Base64.decode(getSharedPreferences("tesla_ble", Context.MODE_PRIVATE).getString("pub", ""), Base64.NO_WRAP)
 
     @SuppressLint("MissingPermission")
+    private var isScanning = false
+    private val teslaNameRegex = Regex("^S[0-9a-fA-F]{16}C$")
+
+    @SuppressLint("MissingPermission")
     private fun startScan() {
         gatt?.close()
         vehiclePubKey = null
-        statusText.text = "Model Y Aranıyor..."
-        val scanner = (getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter.bluetoothLeScanner
-        val filter = ScanFilter.Builder().setServiceUuid(ParcelUuid(SVC_UUID)).build()
-        scanner.startScan(listOf(filter), ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), object : ScanCallback() {
+        statusText.text = "Model Y Taranıyor..."
+        val scanner = (getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter?.bluetoothLeScanner
+        if (scanner == null) {
+            statusText.text = "Bluetooth Kapalı!"
+            return
+        }
+        isScanning = true
+        val cb = object : ScanCallback() {
             override fun onScanResult(type: Int, res: ScanResult) {
+                val devName = res.device?.name ?: res.scanRecord?.deviceName ?: ""
+                val hasUuid = res.scanRecord?.serviceUuids?.any { it.uuid == SVC_UUID } == true
+                if (!teslaNameRegex.matches(devName) && !hasUuid) return
+                if (!isScanning) return
+                isScanning = false
                 scanner.stopScan(this)
-                runOnUiThread { statusText.text = "Bağlanıyor..." }
-                gatt = res.device.connectGatt(this@MainActivity, false, gattCb, BluetoothDevice.TRANSPORT_LE)
+                statusText.text = "Bulundu: $devName"
+                res.device.connectGatt(this@MainActivity, false, gattCallback, android.bluetooth.BluetoothDevice.TRANSPORT_LE)
+            }
+            override fun onScanFailed(errorCode: Int) {
+                isScanning = false
+                statusText.text = "Tarama Hatası: $errorCode"
+            }
+        }
+        scanner.startScan(null, ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), cb)
+        statusText.postDelayed({
+            if (isScanning) {
+                isScanning = false
+                scanner.stopScan(cb)
+                statusText.text = "Araç Bulunamadı (4. Sayfa)"
+            }
+        }, 15000)
+    }
             }
         })
     }
