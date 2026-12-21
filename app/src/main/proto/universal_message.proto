@@ -1,6 +1,6 @@
+syntax = "proto3";
 option java_package = "com.tesla.proto";
 option java_multiple_files = true;
-syntax = "proto3";
 
 package UniversalMessage;
 
