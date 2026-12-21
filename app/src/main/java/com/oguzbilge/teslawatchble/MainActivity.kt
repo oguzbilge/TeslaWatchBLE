@@ -35,9 +35,155 @@ class MainActivity : Activity() {
     private var rxBuffer = ByteArray(0)
     private lateinit var statusText: TextView
 
+    private fun fobBadge(
+        iconType: String,
+        title: String,
+        ringHex: String,
+        fillHex: String,
+        sizePx: Int,
+        onTap: (View) -> Unit
+    ): View {
+        val density = resources.displayMetrics.density
+        val ringColor = Color.parseColor(ringHex)
+        val fillColor = Color.parseColor(fillHex)
+
+        val v = object : View(this) {
+            var curRing = ringColor
+            var curFill = fillColor
+            var curIcon = iconType
+            var curTitle = title
+
+            val pFill = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { style = android.graphics.Paint.Style.FILL }
+            val pRing = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { style = android.graphics.Paint.Style.STROKE; strokeWidth = 5f * density }
+            val pGlow = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { style = android.graphics.Paint.Style.STROKE; strokeWidth = 14f * density }
+            val pIcon = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                style = android.graphics.Paint.Style.STROKE
+                strokeWidth = 4.5f * density
+                strokeCap = android.graphics.Paint.Cap.ROUND
+                strokeJoin = android.graphics.Paint.Join.ROUND
+                color = Color.WHITE
+            }
+            val pText = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.WHITE
+                textAlign = android.graphics.Paint.Align.CENTER
+                typeface = Typeface.DEFAULT_BOLD
+                textSize = (if (sizePx > 260) 13f else 11f) * density
+            }
+
+            override fun onDraw(c: android.graphics.Canvas) {
+                val cx = width / 2f
+                val cy = height / 2f
+                val r = (minOf(width, height) / 2f) - 10f * density
+
+                pGlow.color = android.graphics.Color.argb(45, Color.red(curRing), Color.green(curRing), Color.blue(curRing))
+                c.drawCircle(cx, cy, r - 2f * density, pGlow)
+
+                pFill.color = curFill
+                c.drawCircle(cx, cy, r - 4f * density, pFill)
+
+                pRing.color = curRing
+                c.drawCircle(cx, cy, r - 4f * density, pRing)
+
+                val s = r * 0.34f
+                val iy = cy - r * 0.14f
+                pIcon.color = Color.WHITE
+
+                when (curIcon) {
+                    "LOCK", "UNLOCK" -> {
+                        val bw = s * 1.15f
+                        val bh = s * 0.9f
+                        val rect = android.graphics.RectF(cx - bw / 2f, iy - bh * 0.1f, cx + bw / 2f, iy + bh * 0.9f)
+                        c.drawRoundRect(rect, 5f * density, 5f * density, pIcon)
+                        val sr = bw * 0.32f
+                        val lift = if (curIcon == "UNLOCK") -s * 0.38f else 0f
+                        val shackle = android.graphics.RectF(cx - sr, iy - bh * 0.1f - sr * 1.3f + lift, cx + sr, iy - bh * 0.1f + sr * 0.7f + lift)
+                        c.drawArc(shackle, 180f, if (curIcon == "UNLOCK") 145f else 180f, false, pIcon)
+                        c.drawCircle(cx, iy + bh * 0.4f, 2.2f * density, pIcon)
+                    }
+                    "PORT" -> {
+                        val path = android.graphics.Path().apply {
+                            moveTo(cx + s * 0.15f, iy - s * 0.85f)
+                            lineTo(cx - s * 0.45f, iy + s * 0.08f)
+                            lineTo(cx + s * 0.05f, iy + s * 0.08f)
+                            lineTo(cx - s * 0.15f, iy + s * 0.9f)
+                            lineTo(cx + s * 0.48f, iy - s * 0.08f)
+                            lineTo(cx - s * 0.02f, iy - s * 0.08f)
+                            close()
+                        }
+                        c.drawPath(path, pIcon)
+                    }
+                    "TRUNK" -> {
+                        val path = android.graphics.Path().apply {
+                            moveTo(cx - s * 0.95f, iy + s * 0.45f)
+                            lineTo(cx - s * 0.85f, iy - s * 0.05f)
+                            lineTo(cx - s * 0.25f, iy - s * 0.45f)
+                            lineTo(cx + s * 0.45f, iy - s * 0.45f)
+                            lineTo(cx + s * 0.95f, iy - s * 0.85f)
+                            moveTo(cx + s * 0.45f, iy + s * 0.1f)
+                            lineTo(cx + s * 0.95f, iy + s * 0.1f)
+                            lineTo(cx + s * 0.95f, iy + s * 0.45f)
+                            lineTo(cx - s * 0.95f, iy + s * 0.45f)
+                        }
+                        c.drawPath(path, pIcon)
+                    }
+                    "FRUNK" -> {
+                        val path = android.graphics.Path().apply {
+                            moveTo(cx - s * 0.95f, iy - s * 0.75f)
+                            lineTo(cx - s * 0.45f, iy - s * 0.35f)
+                            lineTo(cx + s * 0.35f, iy - s * 0.45f)
+                            lineTo(cx + s * 0.9f, iy + s * 0.05f)
+                            lineTo(cx + s * 0.95f, iy + s * 0.45f)
+                            lineTo(cx - s * 0.95f, iy + s * 0.45f)
+                            lineTo(cx - s * 0.95f, iy + s * 0.1f)
+                            lineTo(cx - s * 0.45f, iy + s * 0.1f)
+                        }
+                        c.drawPath(path, pIcon)
+                    }
+                    "KEY" -> {
+                        c.drawCircle(cx - s * 0.38f, iy, s * 0.36f, pIcon)
+                        c.drawLine(cx - s * 0.02f, iy, cx + s * 0.85f, iy, pIcon)
+                        c.drawLine(cx + s * 0.55f, iy, cx + s * 0.55f, iy + s * 0.32f, pIcon)
+                        c.drawLine(cx + s * 0.82f, iy, cx + s * 0.82f, iy + s * 0.25f, pIcon)
+                    }
+                    else -> {
+                        c.drawCircle(cx, iy, s * 0.65f, pIcon)
+                        c.drawLine(cx, iy - s * 0.9f, cx, iy - s * 0.25f, pIcon)
+                    }
+                }
+
+                c.drawText(curTitle, cx, cy + r * 0.52f, pText)
+            }
+
+            fun updateVisual(newIcon: String, newTitle: String, newRing: String, newFill: String) {
+                curIcon = newIcon
+                curTitle = newTitle
+                curRing = Color.parseColor(newRing)
+                curFill = Color.parseColor(newFill)
+                invalidate()
+            }
+        }
+
+        v.tag = v
+        v.layoutParams = LinearLayout.LayoutParams(sizePx, sizePx).apply {
+            setMargins(0, (4 * density).toInt(), 0, (4 * density).toInt())
+        }
+        v.setOnClickListener {
+            (getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator)?.vibrate(
+                VibrationEffect.createOneShot(45, VibrationEffect.DEFAULT_AMPLITUDE)
+            )
+            it.animate().scaleX(0.91f).scaleY(0.91f).setDuration(85).withEndAction {
+                it.animate().scaleX(1f).scaleY(1f).setDuration(110).start()
+            }.start()
+            onTap(it)
+        }
+        return v
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val w = resources.displayMetrics.widthPixels
+        val bigFob = (w * 0.56f).toInt()
+        val subFob = (w * 0.35f).toInt()
         var isLocked = true
         var portOpen = false
         var frunkConfirm = false
@@ -45,116 +191,91 @@ class MainActivity : Activity() {
         val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
 
         statusText = TextView(this).apply {
-            text = "Araç Taranıyor..."
-            setTextColor(Color.CYAN)
-            textSize = 12f
+            text = "Model Y Taranıyor..."
+            setTextColor(Color.parseColor("#80DEEA"))
+            textSize = 11.5f
             gravity = Gravity.CENTER
-            setPadding(24, 20, 24, 0)
+            setPadding(24, 18, 24, 0)
         }
 
-        val dotList = listOf(
-            "●  ○  ○  ○  ○",
-            "○  ●  ○  ○  ○",
-            "○  ○  ●  ○  ○",
-            "○  ○  ○  ●  ○",
-            "○  ○  ○  ○  ●"
-        )
+        val dotList = listOf("●  ○  ○  ○  ○", "○  ●  ○  ○  ○", "○  ○  ●  ○  ○", "○  ○  ○  ●  ○", "○  ○  ○  ○  ●")
         val dots = TextView(this).apply {
             text = dotList[0]
-            setTextColor(Color.LTGRAY)
-            textSize = 11f
+            setTextColor(Color.parseColor("#90A4AE"))
+            textSize = 10f
             gravity = Gravity.CENTER
-            setPadding(0, 0, 0, 16)
+            setPadding(0, 0, 0, 14)
         }
 
         val hsv = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
 
-        fun vib() {
-            (getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator)?.vibrate(
-                VibrationEffect.createOneShot(45, VibrationEffect.DEFAULT_AMPLITUDE)
-            )
-        }
-
         fun pageBox(): LinearLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             layoutParams = LinearLayout.LayoutParams(w, LinearLayout.LayoutParams.MATCH_PARENT)
-            setPadding(42, 48, 42, 40)
+            setPadding(20, 36, 20, 28)
         }
 
+        // 1. Sayfa: Dairesel Key Fob Kilit / Kilit Aç
         val p1 = pageBox()
-        val lockBtn = makeBtn("KİLİTLE", "#B71C1C") {}
-        lockBtn.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 150)
-        lockBtn.textSize = 16f
-        lockBtn.setOnClickListener {
-            vib()
+        p1.addView(fobBadge("LOCK", "KİLİTLE", "#FF1744", "#2B090E", bigFob) { view ->
+            val update = view.javaClass.getMethod("updateVisual", String::class.java, String::class.java, String::class.java, String::class.java)
             if (isLocked) {
                 sendCmd(2)
                 isLocked = false
-                lockBtn.text = "KİLİT AÇ"
-                lockBtn.setBackgroundColor(Color.parseColor("#1B5E20"))
+                update.invoke(view, "UNLOCK", "KİLİT AÇ", "#00E676", "#072616")
             } else {
                 sendCmd(1)
                 isLocked = true
-                lockBtn.text = "KİLİTLE"
-                lockBtn.setBackgroundColor(Color.parseColor("#B71C1C"))
+                update.invoke(view, "LOCK", "KİLİTLE", "#FF1744", "#2B090E")
             }
-        }
-        p1.addView(lockBtn)
+        })
 
+        // 2. Sayfa: Şarj Portu Aç / Kapat
         val p2 = pageBox()
-        val portBtn = makeBtn("ŞARJ PORTU AÇ", "#00838F") {}
-        portBtn.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 150)
-        portBtn.textSize = 14f
-        portBtn.setOnClickListener {
-            vib()
+        p2.addView(fobBadge("PORT", "ŞARJ PORTU", "#00E5FF", "#062329", bigFob) { view ->
+            val update = view.javaClass.getMethod("updateVisual", String::class.java, String::class.java, String::class.java, String::class.java)
             if (!portOpen) {
                 sendClosure(3)
                 portOpen = true
-                portBtn.text = "ŞARJ PORTU KAPAT"
-                portBtn.setBackgroundColor(Color.parseColor("#004D40"))
+                update.invoke(view, "PORT", "PORTU KAPAT", "#1DE9B6", "#072921")
             } else {
                 sendClosure(4)
                 portOpen = false
-                portBtn.text = "ŞARJ PORTU AÇ"
-                portBtn.setBackgroundColor(Color.parseColor("#00838F"))
+                update.invoke(view, "PORT", "ŞARJ PORTU", "#00E5FF", "#062329")
             }
-        }
-        p2.addView(portBtn)
+        })
 
+        // 3. Sayfa: Arka Bagaj
         val p3 = pageBox()
-        val trunkBtn = makeBtn("ARKA BAGAJ\nAÇ / KAPAT", "#4527A0") { sendClosure(2) }
-        trunkBtn.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 150)
-        trunkBtn.textSize = 14f
-        p3.addView(trunkBtn)
+        p3.addView(fobBadge("TRUNK", "ARKA BAGAJ", "#B388FF", "#1E1035", bigFob) {
+            sendClosure(2)
+        })
 
+        // 4. Sayfa: Anahtar Eşleştirme
         val p4 = pageBox()
-        p4.addView(makeBtn("ANAHTAR EŞLEŞTİR", "#E65100") { sendPair() })
-        p4.addView(makeBtn("YENİDEN BAĞLAN", "#424242") { startScan() })
+        p4.addView(fobBadge("KEY", "EŞLEŞTİR", "#FF9100", "#2B1800", subFob) { sendPair() })
+        p4.addView(fobBadge("SYNC", "BAĞLAN", "#90A4AE", "#1A2024", subFob) { startScan() })
 
+        // 5. Sayfa: Onaylı Frunk ve Uyandır
         val p5 = pageBox()
-        val frunkBtn = makeBtn("FRUNK (ÖN BAGAJ)", "#1565C0") {}
-        frunkBtn.setOnClickListener {
-            vib()
+        p5.addView(fobBadge("FRUNK", "FRUNK", "#448AFF", "#0B1D3A", subFob) { view ->
+            val update = view.javaClass.getMethod("updateVisual", String::class.java, String::class.java, String::class.java, String::class.java)
             if (!frunkConfirm) {
                 frunkConfirm = true
-                frunkBtn.text = "EMİN MİSİN? BAS"
-                frunkBtn.setBackgroundColor(Color.parseColor("#D84315"))
-                frunkBtn.postDelayed({
+                update.invoke(view, "FRUNK", "EMİN MİSİN?", "#FF3D00", "#330D00")
+                view.postDelayed({
                     frunkConfirm = false
-                    frunkBtn.text = "FRUNK (ÖN BAGAJ)"
-                    frunkBtn.setBackgroundColor(Color.parseColor("#1565C0"))
+                    update.invoke(view, "FRUNK", "FRUNK", "#448AFF", "#0B1D3A")
                 }, 4000)
             } else {
                 frunkConfirm = false
-                frunkBtn.text = "FRUNK AÇILIYOR"
-                frunkBtn.setBackgroundColor(Color.parseColor("#1565C0"))
+                update.invoke(view, "FRUNK", "AÇILIYOR", "#00E676", "#072616")
                 sendClosure(1)
             }
-        }
-        p5.addView(frunkBtn)
-        p5.addView(makeBtn("UYANDIR / DURUM", "#37474F") { requestSessionInfo() })
+        })
+        p5.addView(fobBadge("SYNC", "UYANDIR", "#78909C", "#161C20", subFob) { requestSessionInfo() })
 
         row.addView(p1); row.addView(p2); row.addView(p3); row.addView(p4); row.addView(p5)
         hsv.addView(row)
