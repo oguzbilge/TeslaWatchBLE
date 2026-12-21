@@ -11,10 +11,7 @@ import android.os.ParcelUuid
 import android.util.Log
 import com.google.protobuf.ByteString
 import com.oguzbilge.teslawatchble.crypto.KeyManager
-import com.tesla.proto.Keys
-import com.tesla.proto.Signatures
-import com.tesla.proto.UniversalMessage
-import com.tesla.proto.Vcsec
+import com.tesla.proto.*
 import java.io.ByteArrayOutputStream
 import java.security.SecureRandom
 import java.util.UUID
@@ -40,7 +37,7 @@ class TeslaBleClient(
     private val rxBuffer = ByteArrayOutputStream()
     private val routingAddress = ByteArray(16).apply { SecureRandom().nextBytes(this) }
 
-    var sessionInfo: Signatures.SessionInfo? = null
+    var sessionInfo: SessionInfo? = null
         private set
 
     private val scanCallback = object : ScanCallback() {
@@ -54,10 +51,7 @@ class TeslaBleClient(
                 connectDevice(result.device)
             }
         }
-
-        override fun onScanFailed(errorCode: Int) {
-            onStateChanged("Tarama Hatası: $errorCode")
-        }
+        override fun onScanFailed(errorCode: Int) { onStateChanged("Tarama Hatası: $errorCode") }
     }
 
     fun startConnection() {
@@ -65,16 +59,10 @@ class TeslaBleClient(
         if (savedMac.isNotEmpty()) {
             onStateChanged("Kayıtlı Araca Bağlanıyor...")
             val dev = adapter?.getRemoteDevice(savedMac)
-            if (dev != null) {
-                connectDevice(dev)
-                return
-            }
+            if (dev != null) { connectDevice(dev); return }
         }
         val targetName = keyManager.deriveBleName()
-        if (targetName.isEmpty()) {
-            onStateChanged("Önce 17 haneli VIN girin")
-            return
-        }
+        if (targetName.isEmpty()) { onStateChanged("Önce 17 haneli VIN girin"); return }
         onStateChanged("Aranıyor ($targetName)...")
         val filter = ScanFilter.Builder().setServiceUuid(ParcelUuid(TESLA_SERVICE_UUID)).build()
         val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
@@ -95,23 +83,16 @@ class TeslaBleClient(
                 onStateChanged("Bağlantı Kesildi (status=$status)")
             }
         }
-
         override fun onMtuChanged(g: BluetoothGatt, mtu: Int, status: Int) { g.discoverServices() }
-
         override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
-            val service = g.getService(TESLA_SERVICE_UUID) ?: run {
-                onStateChanged("Tesla BLE Servisi Bulunamadı"); return
-            }
+            val service = g.getService(TESLA_SERVICE_UUID) ?: run { onStateChanged("Tesla BLE Servisi Bulunamadı"); return }
             txChar = service.getCharacteristic(TX_CHAR_UUID)
-            val rxChar = service.getCharacteristic(RX_CHAR_UUID) ?: run {
-                onStateChanged("RX Karakteristiği Yok"); return
-            }
+            val rxChar = service.getCharacteristic(RX_CHAR_UUID) ?: run { onStateChanged("RX Karakteristiği Yok"); return }
             g.setCharacteristicNotification(rxChar, true)
             val cccd = rxChar.getDescriptor(CCCD_UUID)
             cccd.value = BluetoothGattDescriptor.ENABLE_INDICATION_VALUE
             g.writeDescriptor(cccd)
         }
-
         override fun onDescriptorWrite(g: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) {
             if (status == BluetoothGatt.GATT_SUCCESS) {
                 onStateChanged("Oturum Bilgisi İsteniyor...")
@@ -120,7 +101,6 @@ class TeslaBleClient(
                 onStateChanged("Indication Abonelik Hatası: $status")
             }
         }
-
         override fun onCharacteristicChanged(g: BluetoothGatt, characteristic: BluetoothGattCharacteristic) {
             handleIncomingFrame(characteristic.value ?: return)
         }
@@ -128,11 +108,11 @@ class TeslaBleClient(
 
     fun requestSessionInfo() {
         val pubKey = ByteString.copyFrom(keyManager.getUncompressedPublicKey())
-        val req = Signatures.SessionInfoRequest.newBuilder().setPublicKey(pubKey).build()
+        val req = SessionInfoRequest.newBuilder().setPublicKey(pubKey).build()
         val uuidBytes = ByteArray(16).apply { SecureRandom().nextBytes(this) }
-        val msg = UniversalMessage.RoutableMessage.newBuilder()
-            .setToDestination(UniversalMessage.Destination.newBuilder().setDomain(UniversalMessage.Domain.DOMAIN_VEHICLE_SECURITY).build())
-            .setFromDestination(UniversalMessage.Destination.newBuilder().setRoutingAddress(ByteString.copyFrom(routingAddress)).build())
+        val msg = RoutableMessage.newBuilder()
+            .setToDestination(Destination.newBuilder().setDomain(Domain.DOMAIN_VEHICLE_SECURITY).build())
+            .setFromDestination(Destination.newBuilder().setRoutingAddress(ByteString.copyFrom(routingAddress)).build())
             .setSessionInfoRequest(req)
             .setUuid(ByteString.copyFrom(uuidBytes))
             .build()
@@ -141,22 +121,22 @@ class TeslaBleClient(
 
     fun sendPairingRequest() {
         val pubKey = ByteString.copyFrom(keyManager.getUncompressedPublicKey())
-        val whitelistOp = Vcsec.WhitelistOperation.newBuilder()
+        val whitelistOp = WhitelistOperation.newBuilder()
             .setAddKeyToWhitelistAndAddPermissions(
-                Vcsec.PermissionChange.newBuilder()
-                    .setKey(Vcsec.PublicKey.newBuilder().setPublicKeyRaw(pubKey).build())
-                    .addPermission(Vcsec.WhitelistKeyPermission_E.WHITELISTKEYPERMISSION_LOCAL_DRIVE)
-                    .addPermission(Vcsec.WhitelistKeyPermission_E.WHITELISTKEYPERMISSION_LOCAL_UNLOCK)
-                    .addPermission(Vcsec.WhitelistKeyPermission_E.WHITELISTKEYPERMISSION_REMOTE_DRIVE)
-                    .addPermission(Vcsec.WhitelistKeyPermission_E.WHITELISTKEYPERMISSION_REMOTE_UNLOCK)
-                    .setKeyRole(Keys.Role.ROLE_OWNER)
+                PermissionChange.newBuilder()
+                    .setKey(PublicKey.newBuilder().setPublicKeyRaw(pubKey).build())
+                    .addPermission(WhitelistKeyPermission_E.WHITELISTKEYPERMISSION_LOCAL_DRIVE)
+                    .addPermission(WhitelistKeyPermission_E.WHITELISTKEYPERMISSION_LOCAL_UNLOCK)
+                    .addPermission(WhitelistKeyPermission_E.WHITELISTKEYPERMISSION_REMOTE_DRIVE)
+                    .addPermission(WhitelistKeyPermission_E.WHITELISTKEYPERMISSION_REMOTE_UNLOCK)
+                    .setKeyRole(Role.ROLE_OWNER)
                     .build()
             ).build()
-        val unsignedMsg = Vcsec.UnsignedMessage.newBuilder().setWhitelistOperation(whitelistOp).build()
+        val unsignedMsg = UnsignedMessage.newBuilder().setWhitelistOperation(whitelistOp).build()
         val uuidBytes = ByteArray(16).apply { SecureRandom().nextBytes(this) }
-        val routable = UniversalMessage.RoutableMessage.newBuilder()
-            .setToDestination(UniversalMessage.Destination.newBuilder().setDomain(UniversalMessage.Domain.DOMAIN_VEHICLE_SECURITY).build())
-            .setFromDestination(UniversalMessage.Destination.newBuilder().setRoutingAddress(ByteString.copyFrom(routingAddress)).build())
+        val routable = RoutableMessage.newBuilder()
+            .setToDestination(Destination.newBuilder().setDomain(Domain.DOMAIN_VEHICLE_SECURITY).build())
+            .setFromDestination(Destination.newBuilder().setRoutingAddress(ByteString.copyFrom(routingAddress)).build())
             .setProtobufMessageAsBytes(unsignedMsg.toByteString())
             .setUuid(ByteString.copyFrom(uuidBytes))
             .build()
@@ -184,12 +164,12 @@ class TeslaBleClient(
         if (data.size > 2 + expectedLen) rxBuffer.write(data, 2 + expectedLen, data.size - (2 + expectedLen))
 
         try {
-            val routable = UniversalMessage.RoutableMessage.parseFrom(msgBytes)
+            val routable = RoutableMessage.parseFrom(msgBytes)
             if (routable.hasSessionInfo()) {
-                sessionInfo = Signatures.SessionInfo.parseFrom(routable.sessionInfo)
+                sessionInfo = SessionInfo.parseFrom(routable.sessionInfo)
                 onStateChanged("Oturum Açık! Sayaç: ${sessionInfo?.counter}")
             } else if (routable.hasProtobufMessageAsBytes()) {
-                val fromVehicle = Vcsec.FromVCSECMessage.parseFrom(routable.protobufMessageAsBytes)
+                val fromVehicle = FromVCSECMessage.parseFrom(routable.protobufMessageAsBytes)
                 if (fromVehicle.hasCommandStatus()) {
                     onStateChanged("Araç Yanıtı: ${fromVehicle.commandStatus.operationStatus}")
                 }

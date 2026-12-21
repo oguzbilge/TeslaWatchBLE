@@ -1,27 +1,18 @@
 package com.oguzbilge.teslawatchble
 
 import android.Manifest
+import android.app.Activity
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.Gravity
 import android.widget.*
-import androidx.activity.ComponentActivity
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.ContextCompat
 import com.oguzbilge.teslawatchble.ble.TeslaBleClient
 import com.oguzbilge.teslawatchble.crypto.KeyManager
 
-class MainActivity : ComponentActivity() {
+class MainActivity : Activity() {
     private lateinit var keyManager: KeyManager
     private lateinit var bleClient: TeslaBleClient
     private lateinit var statusText: TextView
-
-    private val permLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { perms ->
-        if (perms.values.all { it }) bleClient.startConnection()
-        else statusText.text = "Bluetooth izinleri gerekli"
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -55,8 +46,16 @@ class MainActivity : ComponentActivity() {
 
     private fun checkAndConnect() {
         val needed = arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
-        val missing = needed.filter { ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED }
-        if (missing.isEmpty()) bleClient.startConnection() else permLauncher.launch(missing.toTypedArray())
+        val missing = needed.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        if (missing.isEmpty()) bleClient.startConnection() else requestPermissions(missing.toTypedArray(), 101)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        if (requestCode == 101 && grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }) {
+            bleClient.startConnection()
+        } else {
+            statusText.text = "Bluetooth izinleri gerekli"
+        }
     }
 
     override fun onDestroy() { bleClient.close(); super.onDestroy() }
