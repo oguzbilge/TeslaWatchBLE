@@ -1,5 +1,5 @@
-syntax = "proto3";
 option java_package = "com.tesla.proto";
+syntax = "proto3";
 
 package UniversalMessage;
 

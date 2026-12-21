@@ -29,6 +29,7 @@ protobuf {
 }
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.activity:activity:1.9.0")
     implementation("androidx.activity:activity-ktx:1.9.0")
     implementation("com.google.android.gms:play-services-wearable:18.2.0")
     implementation("com.google.protobuf:protobuf-javalite:3.25.3")
