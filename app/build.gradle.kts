@@ -1,7 +1,7 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
-    id("com.google.protobuf") version "0.9.4"
+    id("com.google.protobuf")
 }
 android {
     namespace = "com.oguzbilge.teslawatchble"
@@ -23,7 +23,9 @@ protobuf {
     protoc { artifact = "com.google.protobuf:protoc:3.25.3" }
     generateProtoTasks {
         all().forEach { task ->
-            task.builtins { create("java") { option("lite") } }
+            task.builtins {
+                create("java") { option("lite") }
+            }
         }
     }
 }
