@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.*
+import android.util.Base64
 import android.view.Gravity
 import android.widget.*
 import java.security.*
