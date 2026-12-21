@@ -24,12 +24,12 @@ protobuf {
     generateProtoTasks {
         all().forEach { task ->
             task.builtins {
-                create("java") { option("lite") }
+                create("java")
             }
         }
     }
 }
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
-    implementation("com.google.protobuf:protobuf-javalite:3.25.3")
+    implementation("com.google.protobuf:protobuf-java:3.25.3")
 }
